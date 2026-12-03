@@ -39,7 +39,7 @@
     try{
       const {data,error}=await db.from("products").select("id,name,price,old_price,stock,image_url,flash_sale,promo_start,promo_end,product_status,active,categories(name)").eq("active",true).order("created_at",{ascending:false}).limit(100);
       if(error) throw error;
-      products=(data||[]).map(p=>({...p,category:p.categories?.name||"Hardware"}));
+      products=(data||[]).map(p=>{const legacy=Number(p.old_price)>0&&Number(p.old_price)<Number(p.price);return {...p,...(legacy?{price:p.old_price,old_price:p.price}:{}),category:p.categories?.name||"Hardware"};});
       status.textContent=products.length+" produk dari katalog MR ALL Store";
       render();
     }catch(error){
