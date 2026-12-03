@@ -47,6 +47,18 @@
       host.innerHTML='<div class="live-empty">Katalog sedang tidak tersedia. Silakan buka <a href="'+STORE_URL+'" style="color:#8fc2ff">MR ALL Store</a> atau <a href="https://wa.me/'+WA_NUMBER+'" style="color:#8fc2ff">hubungi admin</a>.</div>';
     }
   })();
+  const campaignHost=document.getElementById("campaignCards");
+  if(campaignHost){
+    db.from("mr_all_campaigns").select("id,title,subtitle,description,campaign_type,badge,image_url,cta_label,whatsapp_message,starts_at,ends_at").eq("active",true).order("sort_order").then(({data,error})=>{
+      if(error){campaignHost.innerHTML='<div class="live-empty">Promo terbaru bisa ditanyakan melalui <a href="https://wa.me/'+WA_NUMBER+'">WhatsApp MR ALL</a>.</div>';return;}
+      const now=Date.now();
+      const live=(data||[]).filter(x=>(!x.starts_at||new Date(x.starts_at).getTime()<=now)&&(!x.ends_at||new Date(x.ends_at).getTime()>now));
+      campaignHost.innerHTML=live.length?live.map(x=>{
+        const msg=x.whatsapp_message||("Halo MR ALL, saya ingin info promo: "+x.title);
+        return '<article class="campaign-card">'+(x.image_url?'<img loading="lazy" src="'+esc(x.image_url)+'" alt="'+esc(x.title)+'">':'')+'<div class="campaign-meta">'+esc(x.badge||x.campaign_type||"PROMO")+'</div><h3>'+esc(x.title)+'</h3><p>'+esc(x.subtitle||x.description||"Hubungi admin untuk detail penawaran.")+'</p><a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent(msg)+'">'+esc(x.cta_label||"Tanya via WhatsApp")+' ↗</a></article>';
+      }).join(""):'<div class="live-empty">Belum ada campaign aktif. Pantau promo melalui WhatsApp MR ALL.</div>';
+    });
+  }
   const upgradeForm=document.getElementById("upgradeForm");
   if(upgradeForm) upgradeForm.addEventListener("submit",event=>{
     event.preventDefault();
