@@ -47,4 +47,18 @@
       host.innerHTML='<div class="live-empty">Katalog sedang tidak tersedia. Silakan buka <a href="'+STORE_URL+'" style="color:#8fc2ff">MR ALL Store</a> atau <a href="https://wa.me/'+WA_NUMBER+'" style="color:#8fc2ff">hubungi admin</a>.</div>';
     }
   })();
+  const upgradeForm=document.getElementById("upgradeForm");
+  if(upgradeForm) upgradeForm.addEventListener("submit",event=>{
+    event.preventDefault();
+    const fields=[
+      ["Jenis perangkat",document.getElementById("deviceType").value],
+      ["Storage saat ini",document.getElementById("storageNow").value],
+      ["RAM saat ini",document.getElementById("ramNow").value],
+      ["Kebutuhan",document.getElementById("upgradeGoal").value],
+      ["Anggaran",document.getElementById("budget").value],
+      ["Catatan",document.getElementById("deviceNote").value||"-"]
+    ];
+    const message="Halo MR ALL, saya ingin konsultasi upgrade perangkat.\\n\\n"+fields.map(([k,v])=>k+": "+v).join("\\n")+"\\n\\nMohon bantu cek opsi dan kompatibilitasnya.";
+    window.open("https://wa.me/"+WA_NUMBER+"?text="+encodeURIComponent(message),"_blank","noopener");
+  });
 })();
