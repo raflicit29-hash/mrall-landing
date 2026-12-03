@@ -4,8 +4,8 @@
   const STORE_URL = "https://raflicit29-hash.github.io/mrallstore/";
   const WA_NUMBER = "6287713538205";
   const host = document.getElementById("landingProducts");
-  if (!host || !window.supabase) return;
-  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  if (!host) return;
+  const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
   const status = document.getElementById("landingProductStatus");
   const search = document.getElementById("landingSearch");
   let products = [];
@@ -37,6 +37,7 @@
   search.addEventListener("input",render);
   (async()=>{
     try{
+      if(!db) throw new Error("Koneksi katalog tidak tersedia");
       const {data,error}=await db.from("products").select("*,categories(name)").eq("active",true).order("created_at",{ascending:false}).limit(100);
       if(error) throw error;
       products=(data||[]).map(p=>{const legacy=Number(p.old_price)>0&&Number(p.old_price)<Number(p.price);return {...p,...(legacy?{price:p.old_price,old_price:p.price}:{}),category:p.categories?.name||"Hardware"};});
@@ -49,7 +50,8 @@
   })();
   const campaignHost=document.getElementById("campaignCards");
   if(campaignHost){
-    db.from("mr_all_campaigns").select("id,title,subtitle,description,campaign_type,badge,image_url,cta_label,whatsapp_message,starts_at,ends_at").eq("active",true).order("sort_order").then(({data,error})=>{
+    if(!db){campaignHost.innerHTML='<div class="live-empty">Promo belum dapat dimuat. Hubungi admin MR ALL untuk info terbaru.</div>';}
+    else db.from("mr_all_campaigns").select("id,title,subtitle,description,campaign_type,badge,image_url,cta_label,whatsapp_message,starts_at,ends_at").eq("active",true).order("sort_order").then(({data,error})=>{
       if(error){campaignHost.innerHTML='<div class="live-empty">Promo terbaru bisa ditanyakan melalui <a href="https://wa.me/'+WA_NUMBER+'">WhatsApp MR ALL</a>.</div>';return;}
       const now=Date.now();
       const live=(data||[]).filter(x=>(!x.starts_at||new Date(x.starts_at).getTime()<=now)&&(!x.ends_at||new Date(x.ends_at).getTime()>now));
