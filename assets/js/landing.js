@@ -1,0 +1,50 @@
+(() => {
+  const SUPABASE_URL = "https://sjwmeoqctebgilpvfzmd.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_0r10zRJ4HOI9bfOFZJeliw_QIqN-q4T";
+  const STORE_URL = "https://raflicit29-hash.github.io/mrallstore/";
+  const WA_NUMBER = "6287713538205";
+  const host = document.getElementById("landingProducts");
+  if (!host || !window.supabase) return;
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const status = document.getElementById("landingProductStatus");
+  const search = document.getElementById("landingSearch");
+  let products = [];
+  let filter = "all";
+  const rupiah = n => new Intl.NumberFormat("id-ID", {style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
+  const esc = value => String(value ?? "").replace(/[&<>'"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[ch]));
+  const isPromo = p => !!p.flash_sale && !!p.promo_start && !!p.promo_end && new Date(p.promo_start) <= new Date() && new Date(p.promo_end) > new Date() && Number(p.old_price) > Number(p.price);
+  function render(){
+    const q = (search.value || "").trim().toLowerCase();
+    const shown = products.filter(p => {
+      const text = (String(p.name||"")+" "+String(p.category||"")).toLowerCase();
+      const available = Number(p.stock||0)>0 && (p.product_status||"ready")==="ready";
+      return (!q || text.includes(q)) && (filter==="all" || (filter==="promo" && isPromo(p)) || (filter==="available" && available));
+    }).slice(0,9);
+    if(!shown.length){host.innerHTML='<div class="live-empty">Produk tidak ditemukan. <a href="https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent('Halo MR ALL, saya ingin dibantu mencari produk.')+'" style="color:#8fc2ff">Minta bantuan MR ALL via WhatsApp ↗</a></div>';return;}
+    host.innerHTML=shown.map(p=>{
+      const promo=isPromo(p),available=Number(p.stock||0)>0 && (p.product_status||"ready")==="ready";
+      const image=p.image_url ? '<img loading="lazy" src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" onerror="this.outerHTML=\'<div class=&quot;live-product-art&quot;>▦</div>\'">' : '<div class="live-product-art">▦</div>';
+      const price=Number(p.price)||0,shownPrice=promo?Number(p.price):price;
+      const message='Halo MR ALL, saya tertarik dengan '+p.name+'. Harga '+rupiah(shownPrice)+'. Mohon info stok dan detail produk.';
+      return '<article class="live-product">'+image+'<div class="live-product-body"><div class="live-product-category">'+esc(p.category||"Hardware")+(promo?' · PROMO AKTIF':'')+'</div><h3>'+esc(p.name)+'</h3><div class="live-price">'+rupiah(shownPrice)+(promo?'<span class="live-old">'+rupiah(p.old_price)+'</span>':'')+'</div><div class="live-stock">'+(available?'● Ready stock · '+Number(p.stock)+' unit':'● Stok perlu dikonfirmasi')+'</div><div class="live-actions"><a href="'+STORE_URL+'">Beli di Store ↗</a><a href="https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent(message)+'" target="_blank" rel="noopener">Tanya WA</a></div></div></article>';
+    }).join("");
+  }
+  document.querySelectorAll(".live-tab").forEach(button=>button.addEventListener("click",()=>{
+    filter=button.dataset.filter;
+    document.querySelectorAll(".live-tab").forEach(b=>b.classList.toggle("active",b===button));
+    render();
+  }));
+  search.addEventListener("input",render);
+  (async()=>{
+    try{
+      const {data,error}=await db.from("products").select("id,name,price,old_price,stock,image_url,flash_sale,promo_start,promo_end,product_status,active,categories(name)").eq("active",true).order("created_at",{ascending:false}).limit(100);
+      if(error) throw error;
+      products=(data||[]).map(p=>({...p,category:p.categories?.name||"Hardware"}));
+      status.textContent=products.length+" produk dari katalog MR ALL Store";
+      render();
+    }catch(error){
+      status.textContent="Katalog belum dapat dimuat";
+      host.innerHTML='<div class="live-empty">Katalog sedang tidak tersedia. Silakan buka <a href="'+STORE_URL+'" style="color:#8fc2ff">MR ALL Store</a> atau <a href="https://wa.me/'+WA_NUMBER+'" style="color:#8fc2ff">hubungi admin</a>.</div>';
+    }
+  })();
+})();
